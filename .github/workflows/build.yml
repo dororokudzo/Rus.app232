@@ -1,0 +1,47 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore project structure
+        run: |
+          mkdir -p app/src/main/java/ru/teacher/helper
+          mv AndroidManifest.xml app/src/main/AndroidManifest.xml
+          mv MainActivity.java app/src/main/java/ru/teacher/helper/MainActivity.java
+          cat > app/build.gradle << 'EOT'
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'ru.teacher.helper'
+              compileSdk 35
+              defaultConfig {
+                  applicationId 'ru.teacher.helper'
+                  minSdk 23
+                  targetSdk 35
+                  versionCode 2
+                  versionName '1.1'
+              }
+          }
+          EOT
+          cat > build.gradle << 'EOT'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          EOT
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
